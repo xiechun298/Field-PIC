@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Field-PIC: Point Cloud In-Context Learning via Field Transfer</title>
+  <meta name="description" content="Field-PIC reads a prompt pair as a field over points and transfers it to the query: one model for reconstruction, denoising, registration, segmentation, prompt-defined rules and task composition.">
+  <meta name="author" content="Chun Xie, Itaru Kitahara">
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <h1><span>Field-PIC</span></h1>
+      <p class="sub">Point Cloud In-Context Learning via Field Transfer</p>
+      <p class="who"><span class="authors">Chun Xie &nbsp;&middot;&nbsp; Itaru Kitahara</span><br>University of Tsukuba</p>
+      <!-- Replace each <span> by <a href="..."> once the link exists. -->
+      <ul class="links">
+        <li><span>Paper <small>coming soon</small></span></li>
+        <li><span>Code <small>coming soon</small></span></li>
+        <li><span>Checkpoints <small>coming soon</small></span></li>
+        <li><span>Rule suite <small>coming soon</small></span></li>
+      </ul>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Sections">
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#method">Method</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#numbers">Numbers</a></li>
+      <li><a href="#cite">Citation</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <section id="overview"><div class="wrap">
+      <figure class="framed">
+        <img src="static/img/teaser.png" width="2400" height="888" alt="Left: how PIC, DeformPIC and Field-PIC use a prompt. Right: one Field-PIC model reconstructs a sparse query, follows two part-removal demonstrations and combines denoising with segmentation.">
+      </figure>
+      <figcaption>Left: PIC predicts masked target patches (a), DeformPIC conditions query processing on a prompt-derived task token (b), and Field-PIC learns pointwise correspondences that transfer field samples from the prompt to the query (c). Right: a single Field-PIC model reconstructs a sparse query, follows two part-removal demonstrations and combines denoising with segmentation. Pink marks input noise.</figcaption>
+
+      <p class="tldr"><b>TL;DR</b> Field-PIC reads a prompt pair as a field over points: where each point moves, whether it is kept, and which label it carries. Learned point-to-point correspondences transfer this field to the query, so one model handles the benchmark tasks, follows prompt-defined edits, and combines separately trained tasks.</p>
+
+      <div class="narrow" style="margin-top:36px">
+        <h2>Abstract</h2>
+        <p>Point cloud in-context learning enables a single model to perform multiple tasks from example prompts. However, strong performance on training tasks does not establish whether a model can follow prompts that specify new operations or task combinations. We address this challenge with Field-PIC, which explicitly represents the demonstrated operation as a field specifying each point's displacement, whether it is retained, and its label. Learned point-to-point correspondences transfer the field to the query, providing a common mechanism for geometric changes, point deletion, and labelling. Using this formulation, a single model performs prompt-defined part removal and merging and combines separately learned tasks, pairing segmentation with denoising or reconstruction. We introduce ShapeNet In-Context Rules to evaluate prompt-defined editing and task composition. On this benchmark, Field-PIC outperforms existing in-context models, including variants retrained on the training data used for Field-PIC. It also improves reconstruction, denoising, and registration over prior methods on ShapeNet In-Context and two out-of-domain benchmarks.</p>
+      </div>
+    </div></section>
+
+    <section id="method"><div class="wrap">
+      <h2>Method</h2>
+      <figure class="framed">
+        <img src="static/img/overview.png" width="2400" height="1255" loading="lazy" alt="Overview of Field-PIC: architecture, carriers for reconstruction, and the field components used by each task.">
+      </figure>
+      <figcaption>(a) A prompt pair demonstrates joint reconstruction and segmentation. Patch encoders and a shared transformer produce patch tokens, which are broadcast to points and combined with positional encodings and local geometric features. Separate correspondences transfer prompt residuals and attribute codes, with learned corrections refining both predictions. An optional affine transform fitted to prompt geometry maps corrected positions to the output frame. Nearest-code matching determines labels and retention. (b) Prompt carriers obtain displacement samples from dense targets; the predicted field displaces query carriers to reconstructed surface points. (c) Field components used for benchmark tasks and prompt-defined rules.</figcaption>
+    </div></section>
+
+    <section id="results"><div class="wrap">
+      <h2>Results</h2>
+      <p class="lead">Each row is one test episode, rotating. The prompt pair on the left demonstrates the operation, and the model applies it to the query. Every output on this page comes from the same model with the same weights.</p>
+      <ul class="legend">
+        <li><i style="background:linear-gradient(135deg,#e9a0c8,#8fd3c0 60%,#9aa6ee)"></i>position-coloured points (geometry tasks)</li>
+        <li><i style="background:#4d85d9"></i><i style="background:#f29438"></i><i style="background:#5cb86b"></i>part labels</li>
+        <li><i style="background:var(--pink)"></i>input noise</li>
+        <li><i style="background:#9e9e9e"></i>unlabelled input</li>
+      </ul>
+      <h3 id="benchmark">ShapeNet In-Context</h3>
+      <p class="lead">The four tasks of the benchmark the model is trained on, next to PIC-Cat and DeformPIC run from their public checkpoints on the same prompt and query. Reconstruction, denoising and registration are shown at difficulty level 3 of 5.</p>
+      <div class="task" id="reconstruction">
+        <h4>Reconstruction</h4>
+        <p>A sparse input, 129 of 1,024 points at this level, is completed to a dense cloud.</p>
+        <div class="strip wide"><div class="strip-inner c7">
+            <div class="cols" aria-hidden="true">
+              <span class="group">Prompt pair</span><span class="group q">Query</span>
+              <span class="name">Input</span><span class="name">Target</span><span class="name">Input</span><span class="name">PIC-Cat</span><span class="name">DeformPIC</span><span class="name ours">Field-PIC</span><span class="name">Ground truth</span>
+            </div>
+            <picture>
+              <source srcset="static/media/reconstruction_1.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/reconstruction_1.webp" width="2100" height="300" loading="lazy" alt="Reconstruction, example 1: rotating views of the prompt input, prompt target, query input, PIC-Cat output, DeformPIC output, Field-PIC output and ground truth.">
+            </picture>
+            <picture>
+              <source srcset="static/media/reconstruction_2.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/reconstruction_2.webp" width="2100" height="300" loading="lazy" alt="Reconstruction, example 2: rotating views of the prompt input, prompt target, query input, PIC-Cat output, DeformPIC output, Field-PIC output and ground truth.">
+            </picture>
+        </div></div>
+      </div>
+      <div class="task" id="denoising">
+        <h4>Denoising</h4>
+        <p>The points read as noise are deleted and the cloud is filled back to 1,024 points. Pink marks the perturbed input points.</p>
+        <div class="strip wide"><div class="strip-inner c7">
+            <div class="cols" aria-hidden="true">
+              <span class="group">Prompt pair</span><span class="group q">Query</span>
+              <span class="name">Input</span><span class="name">Target</span><span class="name">Input</span><span class="name">PIC-Cat</span><span class="name">DeformPIC</span><span class="name ours">Field-PIC</span><span class="name">Ground truth</span>
+            </div>
+            <picture>
+              <source srcset="static/media/denoising_1.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/denoising_1.webp" width="2100" height="300" loading="lazy" alt="Denoising, example 1: rotating views of the prompt input, prompt target, query input, PIC-Cat output, DeformPIC output, Field-PIC output and ground truth.">
+            </picture>
+            <picture>
+              <source srcset="static/media/denoising_2.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/denoising_2.webp" width="2100" height="300" loading="lazy" alt="Denoising, example 2: rotating views of the prompt input, prompt target, query input, PIC-Cat output, DeformPIC output, Field-PIC output and ground truth.">
+            </picture>
+        </div></div>
+      </div>
+      <div class="task" id="registration">
+        <h4>Registration</h4>
+        <p>The query is brought to the pose that the prompt demonstrates.</p>
+        <div class="strip wide"><div class="strip-inner c7">
+            <div class="cols" aria-hidden="true">
+              <span class="group">Prompt pair</span><span class="group q">Query</span>
+              <span class="name">Input</span><span class="name">Target</span><span class="name">Input</span><span class="name">PIC-Cat</span><span class="name">DeformPIC</span><span class="name ours">Field-PIC</span><span class="name">Ground truth</span>
+            </div>
+            <picture>
+              <source srcset="static/media/registration_1.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/registration_1.webp" width="2100" height="300" loading="lazy" alt="Registration, example 1: rotating views of the prompt input, prompt target, query input, PIC-Cat output, DeformPIC output, Field-PIC output and ground truth.">
+            </picture>
+            <picture>
+              <source srcset="static/media/registration_2.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/registration_2.webp" width="2100" height="300" loading="lazy" alt="Registration, example 2: rotating views of the prompt input, prompt target, query input, PIC-Cat output, DeformPIC output, Field-PIC output and ground truth.">
+            </picture>
+        </div></div>
+      </div>
+      <div class="task" id="partsegmentation">
+        <h4>Part segmentation</h4>
+        <p>Every query point receives one of the part labels shown on a prompt of the same category. PIC-Cat and DeformPIC predict labels patch by patch; their panels show the points covered by their patches.</p>
+        <div class="strip wide"><div class="strip-inner c7">
+            <div class="cols" aria-hidden="true">
+              <span class="group">Prompt pair</span><span class="group q">Query</span>
+              <span class="name">Input</span><span class="name">Target</span><span class="name">Input</span><span class="name">PIC-Cat</span><span class="name">DeformPIC</span><span class="name ours">Field-PIC</span><span class="name">Ground truth</span>
+            </div>
+            <picture>
+              <source srcset="static/media/partsegmentation_1.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/partsegmentation_1.webp" width="2100" height="300" loading="lazy" alt="Part segmentation, example 1: rotating views of the prompt input, prompt target, query input, PIC-Cat output, DeformPIC output, Field-PIC output and ground truth.">
+            </picture>
+            <picture>
+              <source srcset="static/media/partsegmentation_2.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/partsegmentation_2.webp" width="2100" height="300" loading="lazy" alt="Part segmentation, example 2: rotating views of the prompt input, prompt target, query input, PIC-Cat output, DeformPIC output, Field-PIC output and ground truth.">
+            </picture>
+        </div></div>
+      </div>
+      <h3 id="rules">Prompt-defined rules</h3>
+      <p class="lead">Three editing operations from ShapeNet In-Context Rules. None of them is a training task: the model reads the operation from the prompt pair.</p>
+      <div class="task" id="part_removal">
+        <h4>Part removal</h4>
+        <p>The prompt removes one part. The same part is removed from the query.</p>
+        <div class="strip"><div class="strip-inner c5">
+            <div class="cols" aria-hidden="true">
+              <span class="group">Prompt pair</span><span class="group q">Query</span>
+              <span class="name">Input</span><span class="name">Target</span><span class="name">Input</span><span class="name ours">Field-PIC</span><span class="name">Ground truth</span>
+            </div>
+            <picture>
+              <source srcset="static/media/part_removal_1.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/part_removal_1.webp" width="1500" height="300" loading="lazy" alt="Part removal, example 1: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+            <picture>
+              <source srcset="static/media/part_removal_2.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/part_removal_2.webp" width="1500" height="300" loading="lazy" alt="Part removal, example 2: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+        </div></div>
+      </div>
+      <div class="task" id="region_crop">
+        <h4>Region cropping</h4>
+        <p>The prompt removes the points on one side of a plane. The query is cropped by the same plane.</p>
+        <div class="strip"><div class="strip-inner c5">
+            <div class="cols" aria-hidden="true">
+              <span class="group">Prompt pair</span><span class="group q">Query</span>
+              <span class="name">Input</span><span class="name">Target</span><span class="name">Input</span><span class="name ours">Field-PIC</span><span class="name">Ground truth</span>
+            </div>
+            <picture>
+              <source srcset="static/media/region_crop_1.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/region_crop_1.webp" width="1500" height="300" loading="lazy" alt="Region cropping, example 1: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+            <picture>
+              <source srcset="static/media/region_crop_2.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/region_crop_2.webp" width="1500" height="300" loading="lazy" alt="Region cropping, example 2: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+        </div></div>
+      </div>
+      <div class="task" id="part_merge">
+        <h4>Part merging</h4>
+        <p>The prompt gives several parts one shared label. The parts of the query are grouped the same way. Inputs are coloured by their original parts, targets and outputs by the merged groups: parts that are merged take one colour.</p>
+        <div class="strip"><div class="strip-inner c5">
+            <div class="cols" aria-hidden="true">
+              <span class="group">Prompt pair</span><span class="group q">Query</span>
+              <span class="name">Input</span><span class="name">Target</span><span class="name">Input</span><span class="name ours">Field-PIC</span><span class="name">Ground truth</span>
+            </div>
+            <picture>
+              <source srcset="static/media/part_merge_1.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/part_merge_1.webp" width="1500" height="300" loading="lazy" alt="Part merging, example 1: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+            <picture>
+              <source srcset="static/media/part_merge_2.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/part_merge_2.webp" width="1500" height="300" loading="lazy" alt="Part merging, example 2: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+        </div></div>
+      </div>
+      <h3 id="composition">Task composition</h3>
+      <p class="lead">Two tasks that are trained separately are demonstrated together in one prompt, and read from it together.</p>
+      <div class="task" id="denoise_seg">
+        <h4>Denoising + segmentation</h4>
+        <p>Noise points (pink) are removed and the retained points are labelled by part. Noise level 3 of 5.</p>
+        <div class="strip"><div class="strip-inner c5">
+            <div class="cols" aria-hidden="true">
+              <span class="group">Prompt pair</span><span class="group q">Query</span>
+              <span class="name">Input</span><span class="name">Target</span><span class="name">Input</span><span class="name ours">Field-PIC</span><span class="name">Ground truth</span>
+            </div>
+            <picture>
+              <source srcset="static/media/denoise_seg_1.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/denoise_seg_1.webp" width="1500" height="300" loading="lazy" alt="Denoising + segmentation, example 1: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+            <picture>
+              <source srcset="static/media/denoise_seg_2.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/denoise_seg_2.webp" width="1500" height="300" loading="lazy" alt="Denoising + segmentation, example 2: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+        </div></div>
+      </div>
+      <div class="task" id="reconstruction_seg">
+        <h4>Reconstruction + segmentation</h4>
+        <p>A sparse query is completed and the completed points are labelled by part. Sparsity level 3 of 5.</p>
+        <div class="strip"><div class="strip-inner c5">
+            <div class="cols" aria-hidden="true">
+              <span class="group">Prompt pair</span><span class="group q">Query</span>
+              <span class="name">Input</span><span class="name">Target</span><span class="name">Input</span><span class="name ours">Field-PIC</span><span class="name">Ground truth</span>
+            </div>
+            <picture>
+              <source srcset="static/media/reconstruction_seg_1.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/reconstruction_seg_1.webp" width="1500" height="300" loading="lazy" alt="Reconstruction + segmentation, example 1: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+            <picture>
+              <source srcset="static/media/reconstruction_seg_2.jpg" media="(prefers-reduced-motion: reduce)">
+              <img src="static/media/reconstruction_seg_2.webp" width="1500" height="300" loading="lazy" alt="Reconstruction + segmentation, example 2: rotating views of the prompt input, prompt target, query input, Field-PIC output and ground truth.">
+            </picture>
+        </div></div>
+      </div>
+      <p class="note">Examples are selected test episodes. In rows that remove points, the Field-PIC and ground-truth panels show the retained points.</p>
+    </div></section>
+
+    <section id="numbers"><div class="wrap">
+      <h2>Numbers</h2>
+      <h3 style="margin-top:14px">ShapeNet In-Context</h3>
+      <div class="table-scroll"><table>
+        <thead>
+          <tr><th></th><th>Reconstruction</th><th>Denoising</th><th>Registration</th><th colspan="2">Segmentation, mIoU &uarr;</th></tr>
+          <tr><th>Method</th><th>CD&times;10&sup3; &darr;</th><th>CD&times;10&sup3; &darr;</th><th>CD&times;10&sup3; &darr;</th><th>patch</th><th>point</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>PIC-Cat</td><td>4.3</td><td>5.3</td><td>14.1</td><td>79.0</td><td>70.2</td></tr>
+          <tr><td>PIC-Sep</td><td>4.7</td><td>7.6</td><td>10.3</td><td>75.0</td><td>69.0</td></tr>
+          <tr><td>PIC++-Cat</td><td>4.3</td><td>5.1</td><td>13.6</td><td>85.3</td><td>–</td></tr>
+          <tr><td>PIC++-Sep</td><td>4.6</td><td>7.4</td><td>7.1</td><td>85.5</td><td>–</td></tr>
+          <tr><td>PIC-Cat + MICAS†</td><td>4.7</td><td>4.6</td><td>9.8</td><td>87.9</td><td>–</td></tr>
+          <tr><td>PIC-Sep + MICAS†</td><td>4.3</td><td>5.1</td><td>3.7</td><td>86.8</td><td>–</td></tr>
+          <tr><td>PromptPath-Cat†</td><td>4.4</td><td>4.1</td><td>7.8</td><td><b>89.9</b></td><td>–</td></tr>
+          <tr><td>PromptPath-Sep†</td><td>3.4</td><td>3.3</td><td>2.7</td><td>89.5</td><td>–</td></tr>
+          <tr><td>DeformPIC</td><td>2.7</td><td>3.5</td><td>2.0</td><td>83.9</td><td>73.4</td></tr>
+          <tr class="sep"><td>PIC-Cat + RC</td><td>4.60</td><td>5.06</td><td>15.45</td><td>80.4</td><td>70.6</td></tr>
+          <tr><td>DeformPIC + RC</td><td>2.98</td><td>3.81</td><td>2.50</td><td>83.9</td><td>73.5</td></tr>
+          <tr class="ours sep"><td>Field-PIC</td><td><b>2.12</b></td><td><b>0.95</b></td><td><b>0.020</b></td><td>85.7</td><td><b>82.8</b></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Chamfer distances are averaged over five difficulty levels. Segmentation reports patch-level and per-point mIoU. &dagger; scores candidate prompts for each query and selects the highest-scoring one. + RC: retrained with random-code labelling, the training data used for Field-PIC. A dash means not reported. Bold marks the best value in a column.</p>
+
+      <h3>ShapeNet In-Context Rules</h3>
+      <div class="table-scroll"><table>
+        <thead>
+          <tr><th></th><th>Part removal</th><th>Region crop</th><th colspan="2">Part merge</th><th colspan="3">Denoising + segmentation</th><th colspan="3">Reconstruction + segmentation</th></tr>
+          <tr><th>Method</th><th>F1 &uarr;</th><th>F1 &uarr;</th><th>acc. &uarr;</th><th>mIoU &uarr;</th><th>F1 &uarr;</th><th>acc. &uarr;</th><th>mIoU &uarr;</th><th>CD&times;10&sup3; &darr;</th><th>acc. &uarr;</th><th>mIoU &uarr;</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>PIC-Cat</td><td>30.6</td><td>41.6</td><td>55.3</td><td>31.8</td><td>34.5</td><td>16.7</td><td>9.9</td><td>5.96</td><td>41.7</td><td>19.8</td></tr>
+          <tr><td>PIC-Sep</td><td>31.5</td><td>41.1</td><td>53.4</td><td>30.8</td><td>29.9</td><td>18.4</td><td>9.4</td><td>4.47</td><td>40.0</td><td>19.5</td></tr>
+          <tr><td>DeformPIC</td><td>25.8</td><td>39.3</td><td>57.8</td><td>31.6</td><td>36.3</td><td>12.4</td><td>6.0</td><td>2.96</td><td>44.5</td><td>19.5</td></tr>
+          <tr class="sep"><td>PIC-Cat + RC</td><td>80.3</td><td>81.6</td><td>87.5</td><td>75.1</td><td>47.0</td><td>22.2</td><td>17.2</td><td>5.40</td><td>79.9</td><td>60.9</td></tr>
+          <tr><td>DeformPIC + RC</td><td>47.0</td><td>66.2</td><td>68.9</td><td>49.1</td><td>44.7</td><td>15.3</td><td>10.7</td><td>3.29</td><td>66.6</td><td>46.1</td></tr>
+          <tr class="ours sep"><td>Field-PIC</td><td><b>88.3</b></td><td><b>97.1</b></td><td><b>92.9</b></td><td><b>84.7</b></td><td><b>81.5</b></td><td><b>84.7</b></td><td><b>75.0</b></td><td><b>2.25</b></td><td><b>89.6</b></td><td><b>77.0</b></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Each task uses 2,000 fixed episodes. The two joint tasks are averaged over five noise or sparsity levels. The first three rows are public checkpoints; + RC rows are retrained with random-code labelling.</p>
+    </div></section>
+
+    <section id="cite"><div class="wrap">
+      <h2>Citation</h2>
+<pre>@misc{xie2026fieldpic,
+  title  = {Field-PIC: Point Cloud In-Context Learning via Field Transfer},
+  author = {Xie, Chun and Kitahara, Itaru},
+  year   = {2026}
+}</pre>
+    </div></section>
+  </main>
+
+  <footer><div class="wrap">
+    Field-PIC builds on the ShapeNet In-Context benchmark of Point-In-Context and on the out-of-domain sets of DeformPIC. Renderings follow the sphere-per-point style of these papers.
+  </div></footer>
+</body>
+</html>
