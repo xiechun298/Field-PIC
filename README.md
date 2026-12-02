@@ -9,8 +9,7 @@
 
 Chun Xie, Itaru Kitahara — University of Tsukuba
 
-<!-- Point the arXiv badge at the paper once it is online. -->
-[![arXiv](https://img.shields.io/badge/arXiv-Paper-b31b1b?logo=arxiv&logoColor=white)](#)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.00937-b31b1b?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.00937)
 [![Project Page](https://img.shields.io/badge/Project-Page-2a5aa8)](https://xiechun298.github.io/Field-PIC/)
 
 > **Code coming soon.** This repository will host the official implementation of Field-PIC: the model, the
@@ -25,6 +24,7 @@ denoising with segmentation. Pink marks input noise.*
 
 ## News
 
+- **2026-12-02** — The paper is on [arXiv](https://arxiv.org/abs/2612.00937).
 - **2026-12-01** — The [project page](https://xiechun298.github.io/Field-PIC/) is online.
 
 ## TL;DR
@@ -103,9 +103,13 @@ tables, including part segmentation, the out-of-domain sets and the ablations.
 
 ```bibtex
 @misc{xie2026fieldpic,
-  title  = {Field-PIC: Point Cloud In-Context Learning via Field Transfer},
-  author = {Xie, Chun and Kitahara, Itaru},
-  year   = {2026}
+  title         = {Field-PIC: Point Cloud In-Context Learning via Field Transfer},
+  author        = {Xie, Chun and Kitahara, Itaru},
+  year          = {2026},
+  eprint        = {2612.00937},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.00937}
 }
 ```
 
