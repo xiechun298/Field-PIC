@@ -53,6 +53,8 @@ p { margin: 0 0 14px; }
 figure { margin: 0; }
 figcaption { color: var(--muted); font-size: 14.5px; margin-top: 10px; max-width: 900px; }
 .framed { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; background: #fff; }
+.promo { display: block; width: 100%; height: auto; max-height: 86vh; margin: 0 auto; border-radius: 8px; background: #fff; object-fit: contain; }
+.promo[data-cut="portrait"] { width: auto; max-width: 100%; }
 
 .tldr { margin: 30px 0 0; max-width: 900px; font-size: clamp(18px, 2.1vw, 21px); line-height: 1.55; }
 .tldr b { color: var(--accent-ink); letter-spacing: 0.04em; margin-right: 6px; }

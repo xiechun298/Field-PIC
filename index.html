@@ -47,6 +47,7 @@
   <nav class="toc" aria-label="Sections">
     <ul>
       <li><a href="#overview">Overview</a></li>
+      <li><a href="#video">Video</a></li>
       <li><a href="#method">Method</a></li>
       <li><a href="#results">Results</a></li>
       <li><a href="#numbers">Numbers</a></li>
@@ -67,6 +68,42 @@
         <h2>Abstract</h2>
         <p>Point cloud in-context learning enables a single model to perform multiple tasks from example prompts. However, strong performance on training tasks does not establish whether a model can follow prompts that specify new operations or task combinations. We address this challenge with Field-PIC, which explicitly represents the demonstrated operation as a field specifying each point's displacement, whether it is retained, and its label. Learned point-to-point correspondences transfer the field to the query, providing a common mechanism for geometric changes, point deletion, and labelling. Using this formulation, a single model performs prompt-defined part removal and merging and combines separately learned tasks, pairing segmentation with denoising or reconstruction. We introduce ShapeNet In-Context Rules to evaluate prompt-defined editing and task composition. On this benchmark, Field-PIC outperforms existing in-context models, including variants retrained on the training data used for Field-PIC. It also improves reconstruction, denoising, and registration over prior methods on ShapeNet In-Context and two out-of-domain benchmarks.</p>
       </div>
+    </div></section>
+
+    <section id="video"><div class="wrap">
+      <h2>Video</h2>
+      <figure class="framed promo-frame">
+        <!-- landscape cut by default; phones held upright get the vertical cut (the script below picks the source) -->
+        <video id="promo" class="promo" controls playsinline preload="metadata" width="1920" height="1080" poster="static/media/promo_landscape.jpg"></video>
+        <script>
+          (function () {
+            var v = document.getElementById('promo');
+            var mq = window.matchMedia('(orientation: portrait) and (max-width: 820px)');
+            var cut = {
+              landscape: ['static/media/promo_landscape.mp4', 'static/media/promo_landscape.jpg', 1920, 1080],
+              portrait: ['static/media/promo_portrait.mp4', 'static/media/promo_portrait.jpg', 1080, 1920]
+            };
+            function pick() {
+              var k = mq.matches ? 'portrait' : 'landscape';
+              if (v.getAttribute('data-cut') === k) return;
+              var t = v.currentTime, playing = !v.paused;
+              v.setAttribute('data-cut', k);
+              v.poster = cut[k][1]; v.width = cut[k][2]; v.height = cut[k][3]; v.src = cut[k][0];
+              if (t > 0) {
+                v.addEventListener('loadedmetadata', function resume() {
+                  v.removeEventListener('loadedmetadata', resume);
+                  v.currentTime = t;
+                  if (playing) v.play();
+                });
+              }
+            }
+            pick();
+            if (mq.addEventListener) mq.addEventListener('change', pick); else mq.addListener(pick);
+          })();
+        </script>
+        <noscript><a href="static/media/promo_landscape.mp4">Watch the video (MP4)</a></noscript>
+      </figure>
+      <figcaption>A one-minute overview with music. Every point cloud in it is an output of the released model.</figcaption>
     </div></section>
 
     <section id="method"><div class="wrap">
